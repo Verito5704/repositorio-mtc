@@ -206,9 +206,17 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 <script>
 (function(){
 function g(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r})}
-Promise.all([g('data.json').then(function(r){return r.json()}),Promise.all(Array.from({length:30},function(_,i){return g('im'+i+'.json').then(function(r){return r.json()})})).then(function(a){return Object.assign.apply(null,[{}].concat(a))}),g('app.js').then(function(r){return r.text()})]).then(function(x){
-window.__R=x[0];window.__R.IM=x[1];var l=document.getElementById('ldr');if(l)l.remove();
+/* Las fotos se cargan por partes, recién cuando hacen falta */
+var PH='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',C={},X={},P={};
+function fill(){var a=document.images;for(var i=0;i<a.length;i++){var s=a[i].getAttribute('src');if(s&&s.indexOf(PH+'#')===0){var k=s.slice(PH.length+1);if(C[k])a[i].src=C[k]}}}
+function load(n){if(!P[n])P[n]=g('im'+n+'.json').then(function(r){return r.json()}).then(function(o){for(var k in o)C[k]=o[k];fill()}).catch(function(){delete P[n]});return P[n]}
+var IM=new Proxy({},{get:function(t,k){if(typeof k!=='string')return undefined;if(C[k])return C[k];var n=X[k];if(n===undefined)return undefined;load(n);return PH+'#'+k}});
+Promise.all([g('data.json').then(function(r){return r.json()}),g('imx.json').then(function(r){return r.json()}),g('app.js').then(function(r){return r.text()})]).then(function(x){
+X=x[1];window.__R=x[0];window.__R.IM=IM;var l=document.getElementById('ldr');if(l)l.remove();
 var sc=document.createElement('script');sc.textContent=x[2];document.body.appendChild(sc);
+/* Después, en segundo plano, baja el resto de las fotos para tenerlas sin internet */
+var c=navigator.connection;if(c&&c.saveData)return;
+setTimeout(function(){var i=0;(function nx(){if(i>=30)return;var n=i++;load(n).then(nx,nx)})()},4000);
 }).catch(function(e){var l=document.getElementById('ldr');if(l)l.textContent='No se pudo cargar: '+e.message});
 })();
 </script>
