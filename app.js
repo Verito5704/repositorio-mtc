@@ -100,10 +100,12 @@ function vAsk(){
  if(AK.q.trim())aRun();else $('#aq').focus();
  aiInit().then(()=>{if(AIS&&V.v==='ask')aiBox()});
 }
-function aRun(){
- const out=$('#ar');const toks=[...new Set(norm(AK.q).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(t=>t.length>1&&!AS.has(t)))];
+let RELAX=false;
+function aRun(relax){RELAX=!!relax;
+ const out=$('#ar');const toks=[...new Set(norm(AK.q).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(t=>t.length>1&&!AS.has(t)))];if(/\bno\s+(se\s+)?(usa|usan|usar|debe|deben|puede|pueden|conviene|corresponde)/.test(norm(AK.q))&&!toks.includes('contraindicaciones'))toks.push('contraindicaciones');
  if(!toks.length){out.innerHTML='<p class="mut">Escribí una pregunta con alguna palabra clave (por ejemplo: «insomnio», «Bazo», «mucosidad»).</p>';return}
- const st=toks.map(aStem),res=st.map(s=>new RegExp('\\b'+s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+ const SYN={contraindicacion:['evit','precaucion','no usar','no se usa','prohib','cuidado'],contraindicaciones:['evit','precaucion','no usar','no se usa','prohib','cuidado'],tratar:['trata','tratamiento','indicad'],tratamiento:['trata','indicad'],sintomas:['signo','manifestacion'],causa:['etiolog','origen','provoca'],dolor:['algia','duele'],insomnio:['sueno','dormir'],dormir:['insomnio','sueno'],comida:['aliment','dieta'],comer:['aliment','dieta'],alimentos:['aliment','dieta','comida'],dieta:['aliment','nutri'],tos:['pulmon','expectora'],miedo:['susto','riñon'],cansancio:['fatiga','astenia','deficiencia de qi'],frio:['yang','hielo'],calor:['fuego','yang']};
+ const st=toks.map(aStem),res=st.map((s0,k)=>{const sy=(SYN[toks[k]]||[]).map(x=>norm(x));return new RegExp('\\b(?:'+[s0,...sy].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')')});
  const pool=IDX.filter(x=>!AK.m||groupOf(x.di)===AK.m);
  const N=pool.length;
  const hit=pool.map(x=>res.map(r=>r.test(x.n)));
@@ -111,7 +113,7 @@ function aRun(){
  const idf=df.map(d=>Math.log(1+N/(1+d)));
  let sc=[];
  pool.forEach((x,i)=>{const h=hit[i];const m=h.filter(Boolean).length;if(!m)return;
-  if(toks.length>=3&&m<2)return;
+  if(toks.length>=3&&m<2&&!RELAX)return;
   let s=0;const nt=norm(x.t),hd=norm(x.h+' '+D[x.di].s[x.si].t);
   h.forEach((on,k)=>{if(!on)return;const c=(nt.match(new RegExp('\\b'+st[k].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;s+=idf[k]*(1+Math.log(1+c))+(res[k].test(hd)?idf[k]*.6:0)});
   s*=Math.pow(m/toks.length,2)/Math.pow(Math.max(nt.length,120)/120,.35);
@@ -121,8 +123,8 @@ function aRun(){
  const top=Object.entries(secs).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k])=>k.split(':').map(Number));
  const seen=new Set(),list=[];
  for(const r of sc){const k=r.x.di+':'+r.x.si+':'+r.x.b;if(seen.has(k))continue;seen.add(k);list.push(r);if(list.length>=10)break}
- AL=[];if(!list.length){out.innerHTML='<p class="mut">No encontré pasajes con esas palabras. Probá con otros términos o sin filtro de material.</p>';return}
- out.innerHTML=`<div class="nh" style="margin:14px 0 6px">Secciones donde más aparece</div><div style="display:flex;gap:6px;flex-wrap:wrap">${top.map(([di,si])=>`<button class="btn sec" style="font-size:12px;padding:4px 10px" data-d="${di}" data-s="${si}">${esc(label(D[groupOf(di)===D[di].k?di:dIdx(groupOf(di))]))} › ${esc(D[di].s[si].t.slice(0,48))}</button>`).join('')}</div><div class="nh" style="margin:16px 0 6px">Pasajes más relevantes</div>`+list.map((r,i)=>{const x=r.x;return `<div class="card res" data-i="${i}"><div class="src">${esc(label(D[dIdx(groupOf(x.di))]))} › ${esc(D[x.di].s[x.si].t)}${x.h&&x.h!==x.t?' › '+esc(x.h.slice(0,50)):''}</div><p>${hl(x.t,res)}</p></div>`}).join('');
+ if(!list.length&&!RELAX&&toks.length>=2){aRun(true);return}AL=[];if(!list.length){out.innerHTML='<p class="mut">No encontré pasajes con esas palabras. Probá con otros términos o sin filtro de material.</p>';return}
+ out.innerHTML=(RELAX?'<p class="mut">No encontré pasajes con todas las palabras; te muestro coincidencias parciales.</p>':'')+`<div class="nh" style="margin:14px 0 6px">Secciones donde más aparece</div><div style="display:flex;gap:6px;flex-wrap:wrap">${top.map(([di,si])=>`<button class="btn sec" style="font-size:12px;padding:4px 10px" data-d="${di}" data-s="${si}">${esc(label(D[groupOf(di)===D[di].k?di:dIdx(groupOf(di))]))} › ${esc(D[di].s[si].t.slice(0,48))}</button>`).join('')}</div><div class="nh" style="margin:16px 0 6px">Pasajes más relevantes</div>`+list.map((r,i)=>{const x=r.x;return `<div class="card res" data-i="${i}"><div class="src">${esc(label(D[dIdx(groupOf(x.di))]))} › ${esc(D[x.di].s[x.si].t)}${x.h&&x.h!==x.t?' › '+esc(x.h.slice(0,50)):''}</div><p>${hl(x.t,res)}</p></div>`}).join('');
  out.onclick=e=>{const b=e.target.closest('button[data-d]');if(b){openSec(+b.dataset.d,+b.dataset.s);return}const c=e.target.closest('.res');if(!c)return;const x=list[c.dataset.i].x;openSec(x.di,x.si,x.b)}; AL=list;if(AIS)aiBox();
 }
 function goPrac(mats){if(mats)P.mats=new Set(mats);P.sess=null;V={v:'prac'};render()}
