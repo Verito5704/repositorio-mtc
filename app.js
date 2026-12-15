@@ -172,11 +172,12 @@ function vMatBody(){
  $('#si').oninput=e=>{V.q=e.target.value;vBody()};
  vBody();
 }
+function printMod(){const d=D[V.di];const w=document.createElement('div');w.id='pmall';w.className='doc';w.innerHTML='<h1 class="pmt">'+esc(label(d))+'</h1>'+d.s.map((s,i)=>`<section class="pms"><h2>${i+1}. ${esc(s.t)}</h2>${s.h}</section>`).join('');w.querySelectorAll('img[data-i]').forEach(i=>{i.src=IM[i.dataset.i]});document.body.appendChild(w);const st=document.createElement('style');st.textContent='@page{size:A4;margin:10mm 10mm 10mm 22mm}';document.head.appendChild(st);document.body.classList.add('pm');const done=()=>{w.remove();st.remove();document.body.classList.remove('pm');removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>window.print(),80)}
 function vBody(){
  const q=V.q||'',terms=q.split(',').map(x=>norm(x).replace(/\s+/g,' ').trim()).filter(x=>x.length>0);
  if(terms.length)return vResults(terms);
  const d=D[V.di],s=d.s[V.si];
- $('#body').innerHTML=`<div class="card doc" id="dc"><h2>${esc(s.t)}</h2><button class="btn sec pbtn" onclick="window.print()">Imprimir esta sección (A4 horizontal)</button>${s.h}</div>
+ $('#body').innerHTML=`<div class="card doc" id="dc"><h2>${esc(s.t)}</h2><button class="btn sec pbtn" onclick="window.print()">Imprimir esta sección (A4 horizontal)</button><button class="btn sec pbtn" onclick="printMod()" style="margin-left:8px">Imprimir módulo completo (A4)</button>${s.h}</div>
  <div class="pn"><button class="btn sec" id="pv" ${V.si==0?'disabled':''}>← Anterior</button><button class="btn sec" id="nx" ${V.si>=d.s.length-1?'disabled':''}>Siguiente →</button></div>`;
  $('#dc').querySelectorAll('img[data-i]').forEach(i=>{i.src=IM[i.dataset.i]});
  $('#pv').onclick=()=>{V.si--;V.b=null;nav();vBody();scrollTo(0,0)};
