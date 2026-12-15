@@ -28,7 +28,7 @@ Q.forEach((q,i)=>{q.id=q.m+':'+q.q.slice(0,40)+':'+i});
 let mem={};const SK='mtc_repo_v1';
 function ld(){try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return mem}}
 function sv(s){mem=s;try{localStorage.setItem(SK,JSON.stringify(s))}catch(e){}}
-let S=ld();S.q=S.q||{};S.th=S.th||'';S.seen=S.seen||{};
+let S=ld();S.q=S.q||{};S.th=S.th||'';S.seen=S.seen||{};try{if(!S.nuv2){const nm={0:0,1:0,2:3,3:3,4:3,5:3,6:3,7:3,8:1,9:2,10:1,11:1,12:3,13:2,14:4,15:5,16:6,17:7,18:8};const nd=D.findIndex(x=>x.k==='nu');const ns={};Object.keys(S.seen).forEach(k=>{const[a,b2]=k.split(':');if(+a===nd){ns[a+':'+(nm[+b2]??b2)]=1}else ns[k]=S.seen[k]});S.seen=ns;if(S.last&&S.last.di===nd)S.last.si=nm[S.last.si]??0;S.nuv2=1;localStorage.setItem(SK,JSON.stringify(S))}}catch(e){}
 function applyTh(){const r=document.documentElement;if(S.th)r.setAttribute('data-theme',S.th);else r.removeAttribute('data-theme')}
 applyTh();
 const $=s=>document.querySelector(s);
@@ -59,13 +59,15 @@ function openMat(di,si,tab){pushH();COL[groupOf(di)]=0;V={v:'mat',di,si:si||0,b:
 function openSec(di,si,b){pushH();COL[groupOf(di)]=0;V={v:'mat',di,si,b:b==null?null:b,tab:'leer',q:''};render()}
 
 function xlGo(sec,key,mk){const di=D.findIndex(d=>d.k===(mk||'fm'));let si=0;
- if(sec){si=D[di].s.findIndex(s=>s.t.startsWith(sec));if(si<0)return}
+ if(sec){si=D[di].s.findIndex(s=>s.t.startsWith(sec));if(si<0){si=D[di].s.findIndex(s=>s.h.indexOf('data-title="'+sec)>=0);if(si<0)return;window.__ptab=sec}}
  const nk=norm(key);let b=null;
  const scan=(i)=>{const tp=document.createElement('template');tp.innerHTML=D[di].s[i].h;tp.content.querySelectorAll('[data-b]').forEach(el=>{if(b!=null)return;let m=false;
   if(el.tagName==='TR'){if(mk==='pt')return;const f=el.querySelector('td b');m=f&&norm(f.textContent)===nk}else if(el.tagName==='H4'){{const n=norm(el.textContent);m=n===nk||n.startsWith(nk+' ')}}
   if(m)b=+el.dataset.b});return b};
  if(sec){scan(si)}else{for(let i=0;i<D[di].s.length&&b==null;i++){if(scan(i)!=null){si=i}}}
- openSec(di,si,b)}
+ openSec(di,si,b);if(window.__ptab){const tt=window.__ptab;window.__ptab=null;setTimeout(()=>{const pn=[...document.querySelectorAll('#dc .tabp')].find(p=>(p.dataset.title||'').startsWith(tt));if(pn)revealTab(pn)},120)}}
+function revealTab(el){const p=el&&el.closest&&el.closest('.tabp');if(p&&!p.classList.contains('on')){const w=p.parentElement;const bt=w.querySelector(':scope>.tbar>button[data-tab="'+p.dataset.tab+'"]');if(bt)bt.click()}}
+document.addEventListener('click',e=>{const tb=e.target.closest&&e.target.closest('.stabs>.tbar>button');if(!tb)return;const w=tb.closest('.stabs');w.querySelectorAll(':scope>.tbar>button').forEach(x=>x.classList.toggle('on',x===tb));w.querySelectorAll(':scope>.tabp').forEach(p=>p.classList.toggle('on',p.dataset.tab===tb.dataset.tab))});
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('a.xs');if(x){e.preventDefault();const di=dIdx('pa');openMat(di,0);V.q=x.dataset.q;render();return}const o=e.target.closest&&e.target.closest('a.xo');if(o){e.preventDefault();const di=D.findIndex(d=>d.k===o.dataset.m);const si=D[di].s.findIndex(s=>s.t.startsWith(o.dataset.s));openSec(di,Math.max(si,0),+o.dataset.b);return}const a=e.target.closest&&e.target.closest('a.xl');if(a){e.preventDefault();xlGo(a.dataset.s,a.dataset.k,a.dataset.m)}});
 function goPrac(mats){if(mats)P.mats=new Set(mats);P.sess=null;V={v:'prac'};render()}
 function render(){const bk=document.getElementById('bk');if(bk)bk.hidden=!HIST.length;closeNav();nav();scrollTo(0,0);({home:vHome,mat:vMat,prac:vPracV})[V.v]();const tt=$('#tbt');if(tt)tt.textContent=V.v==='mat'?label(D[V.di]):V.v==='prac'?'Practicar':'Repositorio MTC'}
@@ -180,7 +182,7 @@ function vBody(){
  $('#pv').onclick=()=>{V.si--;V.b=null;nav();vBody();scrollTo(0,0)};
  $('#nx').onclick=()=>{V.si++;V.b=null;nav();vBody();scrollTo(0,0)};
  sdInit();pgInit();markSeen();glossify($('#dc'));
- if(V.b!=null){const el=$('#dc').querySelector(`[data-b="${V.b}"]`);if(el){setTimeout(()=>{el.scrollIntoView({block:'center'});el.classList.add('flash')},60)}V.b=null}
+ if(V.b!=null){const el=$('#dc').querySelector(`[data-b="${V.b}"]`);if(el){revealTab(el);setTimeout(()=>{el.scrollIntoView({block:'center'});el.classList.add('flash')},60)}V.b=null}
 }
 
 function pgInit(){const host=document.getElementById('pgapp'),hsub=document.getElementById('pgsub');if(!host&&!hsub)return;
