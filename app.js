@@ -69,8 +69,64 @@ function xlGo(sec,key,mk){const di=D.findIndex(d=>d.k===(mk||'fm'));let si=0;
 function revealTab(el){const p=el&&el.closest&&el.closest('.tabp');if(p&&!p.classList.contains('on')){const w=p.parentElement;const bt=w.querySelector(':scope>.tbar>button[data-tab="'+p.dataset.tab+'"]');if(bt)bt.click()}}
 document.addEventListener('click',e=>{const tb=e.target.closest&&e.target.closest('.stabs>.tbar>button');if(!tb)return;const w=tb.closest('.stabs');w.querySelectorAll(':scope>.tbar>button').forEach(x=>x.classList.toggle('on',x===tb));w.querySelectorAll(':scope>.tabp').forEach(p=>p.classList.toggle('on',p.dataset.tab===tb.dataset.tab))});
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('a.xs');if(x){e.preventDefault();const di=dIdx('pa');openMat(di,0);V.q=x.dataset.q;render();return}const o=e.target.closest&&e.target.closest('a.xo');if(o){e.preventDefault();const di=D.findIndex(d=>d.k===o.dataset.m);const si=D[di].s.findIndex(s=>s.t.startsWith(o.dataset.s));openSec(di,Math.max(si,0),+o.dataset.b);return}const a=e.target.closest&&e.target.closest('a.xl');if(a){e.preventDefault();xlGo(a.dataset.s,a.dataset.k,a.dataset.m)}});
+
+// ---------- PREGUNTAR AL MATERIAL (offline)
+const AS=new Set('que cual cuales como cuando donde quien quienes cuanto cuantos para por con sin sobre entre desde hasta hay son ser esta este esto estos estas ese esa eso unos unas uno una del los las les mis mas muy pero porque pues segun tiene tienen tengo puede pueden hace hacen hacer debe deben dime decime explica explicame explicar necesito quiero saber cosas algo todo toda todos todas como cual es se su sus lo le al un en el la de y o a no si ni ya me mi te tu fue ha han he haya ser sea'.split(' '));
+const AK={q:'',m:''};
+function aStem(t){return t.length>6?t.slice(0,t.length-2):t.length>4?t.replace(/(es|s)$/,''):t}
+let AL=[],AIS=undefined;
+async function aiInit(){if(AIS!==undefined)return AIS;try{AIS=(window.claude&&claude.use)?await claude.use('sample'):null}catch(e){AIS=null}return AIS}
+function aiBox(){const out=$('#ar');if(!out||!AIS||!AL.length||$('#aib'))return;const d=document.createElement('div');d.id='aib';d.className='card';d.style.padding='12px 14px';d.innerHTML='<button class="btn" id="aigo" type="button">Responder con Claude usando estos pasajes</button><div id="aio" style="white-space:pre-wrap;margin-top:10px"></div><div id="aif" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>';out.insertBefore(d,out.firstChild);$('#aigo').onclick=aiAsk}
+async function aiAsk(){const o=$('#aio'),f=$('#aif'),btn=$('#aigo');const q=AK.q,P=AL.slice(0,12);f.innerHTML='';o.textContent='Pensando…';btn.disabled=true;
+ const ctx=P.map((r,i)=>`[${i+1}] (${label(D[dIdx(groupOf(r.x.di))])} › ${D[r.x.di].s[r.x.si].t}${r.x.h&&r.x.h!==r.x.t?' › '+r.x.h.slice(0,60):''}) ${r.x.t.slice(0,650)}`).join('\n\n');
+ const prompt=`Sos asistente de estudio de Medicina Tradicional China. Respondé en español rioplatense (con vos), claro y conciso, usando SOLO los pasajes de abajo, que son los apuntes de la persona. Citá las fuentes con [n] pegado a cada afirmación. Si los pasajes no alcanzan para responder bien, decilo y aclarás qué falta. No inventes datos clínicos, puntos ni dosis que no estén en los pasajes.\n\nPREGUNTA: ${q}\n\nPASAJES:\n${ctx}`;
+ try{const r=await AIS(prompt,{onText:({text})=>{o.textContent=text},cache:false});o.textContent=r.text;
+  const used=[...new Set([...r.text.matchAll(/\[(\d+)\]/g)].map(m=>+m[1]))].filter(n=>n>=1&&n<=P.length).sort((a,b)=>a-b);
+  used.forEach(n=>{const x=P[n-1].x;const b=document.createElement('button');b.type='button';b.className='btn sec';b.style.cssText='font-size:12px;padding:4px 10px';b.textContent='['+n+'] '+label(D[dIdx(groupOf(x.di))])+' › '+D[x.di].s[x.si].t.slice(0,40);b.onclick=()=>openSec(x.di,x.si,x.b);f.appendChild(b)})}
+ catch(e){o.textContent=e&&e.code==='not_granted'?'Esta página no tiene permiso para usar Claude.':e&&e.code==='rate_limited'?'Hiciste muchas consultas seguidas. Probá de nuevo en unos minutos.':'No pude redactar la respuesta ahora. Los pasajes de abajo siguen disponibles.'}
+ btn.disabled=false}
+function goAsk(){V={v:'ask'};render()}
+function vAsk(){
+ $('#m').classList.remove('wide');
+ const opts='<option value="">Todos los materiales</option>'+DV0.map(d=>`<option value="${d.k}" ${AK.m===d.k?'selected':''}>${esc(label(d))}</option>`).join('');
+ const ej=['¿Qué alimentos convienen en otoño?','¿Cómo se trata la mucosidad?','¿Qué es la deficiencia de Yin de Riñón?','¿Qué puntos se usan para el insomnio?','¿Cuándo no se usan ventosas?'];
+ $('#m').innerHTML=`<div class="mh"><h1>Preguntar al material</h1></div><p class="mut">Escribí tu pregunta y te muestro los pasajes más relevantes de todos los materiales, con la sección de donde salen. Funciona sin internet y te lleva a lo que dicen tus apuntes. En la versión publicada en Claude, además, aparece un botón para que Claude redacte la respuesta usando solo esos pasajes.</p>
+ <div class="card" style="padding:12px 14px"><form id="af"><input type="search" id="aq" placeholder="Ej.: ¿qué alimentos nutren el Yin de Riñón?" value="${esc(AK.q)}" autocomplete="off" style="width:100%;margin-bottom:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="am" style="flex:1;min-width:160px">${opts}</select><button class="btn" type="submit">Preguntar</button></div></form>
+ <div id="ae" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${ej.map(x=>`<button type="button" class="btn sec" style="font-size:12px;padding:4px 10px">${esc(x)}</button>`).join('')}</div></div><div id="ar"></div>`;
+ const run=()=>{AK.q=$('#aq').value;AK.m=$('#am').value;aRun()};
+ $('#af').onsubmit=e=>{e.preventDefault();run()};
+ $('#am').onchange=()=>{if($('#aq').value.trim())run()};
+ $('#ae').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#aq').value=b.textContent;run()});
+ if(AK.q.trim())aRun();else $('#aq').focus();
+ aiInit().then(()=>{if(AIS&&V.v==='ask')aiBox()});
+}
+function aRun(){
+ const out=$('#ar');const toks=[...new Set(norm(AK.q).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(t=>t.length>1&&!AS.has(t)))];
+ if(!toks.length){out.innerHTML='<p class="mut">Escribí una pregunta con alguna palabra clave (por ejemplo: «insomnio», «Bazo», «mucosidad»).</p>';return}
+ const st=toks.map(aStem),res=st.map(s=>new RegExp('\\b'+s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+ const pool=IDX.filter(x=>!AK.m||groupOf(x.di)===AK.m);
+ const N=pool.length;
+ const hit=pool.map(x=>res.map(r=>r.test(x.n)));
+ const df=st.map((_,k)=>hit.reduce((a,h)=>a+(h[k]?1:0),0));
+ const idf=df.map(d=>Math.log(1+N/(1+d)));
+ let sc=[];
+ pool.forEach((x,i)=>{const h=hit[i];const m=h.filter(Boolean).length;if(!m)return;
+  if(toks.length>=3&&m<2)return;
+  let s=0;const nt=norm(x.t),hd=norm(x.h+' '+D[x.di].s[x.si].t);
+  h.forEach((on,k)=>{if(!on)return;const c=(nt.match(new RegExp('\\b'+st[k].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;s+=idf[k]*(1+Math.log(1+c))+(res[k].test(hd)?idf[k]*.6:0)});
+  s*=Math.pow(m/toks.length,2)/Math.pow(Math.max(nt.length,120)/120,.35);
+  sc.push({x,s})});
+ sc.sort((a,b)=>b.s-a.s);
+ const secs={};sc.slice(0,80).forEach(r=>{const k=r.x.di+':'+r.x.si;secs[k]=(secs[k]||0)+r.s});
+ const top=Object.entries(secs).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k])=>k.split(':').map(Number));
+ const seen=new Set(),list=[];
+ for(const r of sc){const k=r.x.di+':'+r.x.si+':'+r.x.b;if(seen.has(k))continue;seen.add(k);list.push(r);if(list.length>=10)break}
+ AL=[];if(!list.length){out.innerHTML='<p class="mut">No encontré pasajes con esas palabras. Probá con otros términos o sin filtro de material.</p>';return}
+ out.innerHTML=`<div class="nh" style="margin:14px 0 6px">Secciones donde más aparece</div><div style="display:flex;gap:6px;flex-wrap:wrap">${top.map(([di,si])=>`<button class="btn sec" style="font-size:12px;padding:4px 10px" data-d="${di}" data-s="${si}">${esc(label(D[groupOf(di)===D[di].k?di:dIdx(groupOf(di))]))} › ${esc(D[di].s[si].t.slice(0,48))}</button>`).join('')}</div><div class="nh" style="margin:16px 0 6px">Pasajes más relevantes</div>`+list.map((r,i)=>{const x=r.x;return `<div class="card res" data-i="${i}"><div class="src">${esc(label(D[dIdx(groupOf(x.di))]))} › ${esc(D[x.di].s[x.si].t)}${x.h&&x.h!==x.t?' › '+esc(x.h.slice(0,50)):''}</div><p>${hl(x.t,res)}</p></div>`}).join('');
+ out.onclick=e=>{const b=e.target.closest('button[data-d]');if(b){openSec(+b.dataset.d,+b.dataset.s);return}const c=e.target.closest('.res');if(!c)return;const x=list[c.dataset.i].x;openSec(x.di,x.si,x.b)}; AL=list;if(AIS)aiBox();
+}
 function goPrac(mats){if(mats)P.mats=new Set(mats);P.sess=null;V={v:'prac'};render()}
-function render(){const bk=document.getElementById('bk');if(bk)bk.hidden=!HIST.length;closeNav();nav();scrollTo(0,0);({home:vHome,mat:vMat,prac:vPracV})[V.v]();const tt=$('#tbt');if(tt)tt.textContent=V.v==='mat'?label(D[V.di]):V.v==='prac'?'Practicar':'Repositorio MTC'}
+function render(){const bk=document.getElementById('bk');if(bk)bk.hidden=!HIST.length;closeNav();nav();scrollTo(0,0);({home:vHome,mat:vMat,prac:vPracV,ask:vAsk})[V.v]();const tt=$('#tbt');if(tt)tt.textContent=V.v==='mat'?label(D[V.di]):V.v==='prac'?'Practicar':V.v==='ask'?'Preguntar':'Repositorio MTC'}
 function nav(){
  const act=V.v==='mat'?groupOf(V.di):null;
  let h=`<button class="ni ${V.v==='home'?'on':''}" data-a="home"><span class="k">家</span><span class="t">Inicio</span></button><div class="nh">Materiales</div>`;
@@ -86,7 +142,7 @@ function nav(){
    h+='<div class="subs">';
    if(PAIR[d.k])h+=`<div class="apn">${PAIR[d.k].map(k=>`<button class="${cd.k===k?'on':''}" data-a="apn" data-d="${dIdx(k)}">${PN[k]}</button>`).join('')}</div>`;
    h+=cd.s.map((s,i)=>`<button class="si ${V.tab==='leer'&&i===V.si?'on':''}" data-a="sec" data-d="${V.di}" data-s="${i}">${i+1}. ${esc(s.t)}</button>`).join('')+'</div>'}})});
- h+=`<div class="nh">Práctica</div><button class="ni ${V.v==='prac'?'on':''}" data-a="prac"><span class="k">練</span><span class="t">Practicar</span><span class="c">${Q.length}</span></button>`;
+ h+=`<div class="nh">Práctica</div><button class="ni ${V.v==='prac'?'on':''}" data-a="prac"><span class="k">練</span><span class="t">Practicar</span><span class="c">${Q.length}</span></button>`+`<button class="ni ${V.v==='ask'?'on':''}" data-a="ask"><span class="k">問</span><span class="t">Preguntar al material</span></button>`;
  const nv=$('#nv'),st=nv.scrollTop;nv.innerHTML=h;nv.scrollTop=st;const a=nv.querySelector('.si.on');if(a)a.scrollIntoView({block:'nearest'})}
 // ------------- INICIO
 
@@ -134,7 +190,7 @@ function vHome(){
   const ns=nsec(d.k);
   return {q:qs.length>0,h:`<div class="tomo" data-d="${di}" style="--ac:${META[d.k][2]}"><div class="bd"><div class="seal" aria-hidden="true">${META[d.k][0]}</div><div><h3>${esc(label(d))}</h3><p class="sub">${META[d.k][1]}<span class="sn"> · ${seenN(d.k)}/${ns} vistas</span></p></div></div>
   <div class="ft">${qs.length?`<div class="bar"><i style="width:${mast/qs.length*100}%"></i></div><span>${mast}/${qs.length}</span><button class="pb" data-p="${d.k}">Practicar</button>`:`<span>${ns} sección${ns==1?'':'es'} · solo lectura</span>`}</div></div>`}});
- $('#m').innerHTML=`<div class="sw"><input type="search" id="gs" placeholder="Buscar: insomnio, lengua pálida, hígado…" style="margin-bottom:10px" autocomplete="off"></div><div class="hero"><h1>¿Qué querés repasar hoy?</h1><p>${DV0.length} materiales · ${Q.length} preguntas de práctica · funciona sin internet.</p><button class="btn" id="prt">Ruta de estudio</button> <button class="btn sec" id="pall" style="margin-left:6px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.8)">Practicar con todo</button></div>${homeExtra()}
+ $('#m').innerHTML=`<div class="sw"><input type="search" id="gs" placeholder="Buscar: insomnio, lengua pálida, hígado…" style="margin-bottom:10px" autocomplete="off"></div><div class="hero"><h1>¿Qué querés repasar hoy?</h1><p>${DV0.length} materiales · ${Q.length} preguntas de práctica · funciona sin internet.</p><button class="btn" id="prt">Ruta de estudio</button> <button class="btn sec" id="pask" style="margin-left:6px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.8)">Preguntar al material</button> <button class="btn sec" id="pall" style="margin-left:6px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.8)">Practicar con todo</button></div>${homeExtra()}
  <div id="gr"></div>
  <div id="cmapp"></div>
  <p class="mut"><b>Instalar en el celular o la tablet.</b> Guardá este archivo en el dispositivo y abrilo con Chrome o Safari; después usá «Añadir a pantalla de inicio». El progreso queda guardado en ese dispositivo.</p>`;
@@ -146,7 +202,7 @@ function vHome(){
  if($('#st1'))$('#st1').onclick=()=>openMat(dIdx('rt'),0);
  if($('#st2'))$('#st2').onclick=()=>openMat(dIdx('gz'),0);
  if($('#st3'))$('#st3').onclick=()=>goPrac(['d1']);
- $('#gs').oninput=e=>vGlobal(e.target.value);
+ $('#gs').oninput=e=>vGlobal(e.target.value);$('#pask').onclick=goAsk;
  cmHome($('#cmapp'));
 }
 // ------------- MATERIAL
@@ -813,7 +869,7 @@ function stat(q){return S.q[q.id]||{r:0,w:0,l:null,t:0}}
 function vPracV(){$('#m').classList.remove('wide');$('#m').innerHTML='<div id="pv0"></div>';vPrac($('#pv0'))}
 // ------------- cromo
 document.getElementById('nv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
- if(a==='grp'){const gi=+b.dataset.g;const cur=b.getAttribute('aria-expanded')==='true';GO[gi]=!cur;nav();return}if(a==='home')goHome();else if(a==='apn')openMat(+b.dataset.d);else if(a==='mat'){const g=groupOf(+b.dataset.d);if(V.v==='mat'&&groupOf(V.di)===g){COL[g]=!COL[g];nav()}else openMat(+b.dataset.d)}else if(a==='sec')openSec(+b.dataset.d,+b.dataset.s);else if(a==='prac')goPrac()};
+ if(a==='grp'){const gi=+b.dataset.g;const cur=b.getAttribute('aria-expanded')==='true';GO[gi]=!cur;nav();return}if(a==='home')goHome();else if(a==='apn')openMat(+b.dataset.d);else if(a==='mat'){const g=groupOf(+b.dataset.d);if(V.v==='mat'&&groupOf(V.di)===g){COL[g]=!COL[g];nav()}else openMat(+b.dataset.d)}else if(a==='sec')openSec(+b.dataset.d,+b.dataset.s);else if(a==='prac')goPrac();else if(a==='ask')goAsk()};
 document.getElementById('bk').onclick=goBack;
 document.getElementById('menu').onclick=()=>document.body.classList.toggle('open');
 document.getElementById('scrim').onclick=closeNav;
