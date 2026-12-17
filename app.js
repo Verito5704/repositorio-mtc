@@ -716,11 +716,11 @@ const P=ORD.map((k,i)=>{const a=(-90+72*i)*Math.PI/180;return {k,x:180+118*Math.
 const pos=k=>P.find(p=>p.k===k);
 function arrow(a,b,cls,r){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;return `<line class="${cls}" x1="${a.x+ux*(r+2)}" y1="${a.y+uy*(r+2)}" x2="${b.x-ux*(r+7)}" y2="${b.y-uy*(r+7)}" marker-end="url(#cmah${cls==='cmk'?'k':'s'})"/>`}
 function wheel(){
- const r=33;let s=`<svg class="cmsvg" viewBox="0 0 360 350" role="img" aria-label="Mapa de los cinco elementos"><defs><marker id="cmahs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker><marker id="cmahk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker></defs>`;
+ const r=33;let s=`<svg class="cmsvg" viewBox="0 -18 360 368" role="img" aria-label="Mapa de los cinco elementos"><defs><marker id="cmahs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker><marker id="cmahk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker></defs>`;
  if(mode!=='ke')ORD.forEach((k,i)=>{s+=arrow(pos(k),pos(ORD[(i+1)%5]),'cms',r)});
  if(mode!=='sheng')ORD.forEach((k,i)=>{s+=arrow(pos(k),pos(ORD[(i+2)%5]),'cmk',r)});
  P.forEach(p=>{const e=CM[p.k],on=p.k===sel;s+=`<g class="cmn${on?' on':''}" data-k="${p.k}" tabindex="0" role="button" aria-label="${e.n}"><circle cx="${p.x}" cy="${p.y}" r="${r+(on?4:0)}" fill="${e.col}"/><text x="${p.x}" y="${p.y-2}" class="cmz">${e.zh}</text><text x="${p.x}" y="${p.y+17}" class="cmt">${e.n}</text></g>`;
-  const o=p.y<172?-1:1;s+=`<text x="${p.x}" y="${p.y+(p.k==='FU'||p.k==='MA'?-r-10:r+(on?15:12))}" class="cmo">${e.estacion.replace(' (Chang Xia)','')} · ${e.zang.split(' /')[0]}</text>`});
+  const top=p.k==='FU'||p.k==='MA',by=p.y+(top?-r-(on?14:10):r+(on?15:12));s+=`<text x="${p.x}" y="${by}" class="cmo">${e.estacion.replace(' (Chang Xia)','')} · ${e.zang.split(' /')[0]}</text><text x="${p.x}" y="${by+(top?-12:12)}" class="cmo cmo2" style="fill:${e.col}">Sabor ${e.sabor.toLowerCase()}</text>`});
  return s+'</svg>'}
 function panel(k){const e=CM[k];if(!e)return '';
  const nm=x=>CM[x].n;
