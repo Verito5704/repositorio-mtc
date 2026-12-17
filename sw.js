@@ -1,5 +1,5 @@
 /* Repositorio MTC: primero busca la versión nueva en internet; si no hay conexión, usa la copia guardada. */
-const CACHE = 'repositorio-mtc-v14';
+const CACHE = 'repositorio-mtc-v16';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
